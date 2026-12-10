@@ -1,0 +1,1096 @@
+{
+  "name": "Autonomous Market, MNC, Gold-Silver & War News Agents (Groq)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "util:SetVariables",
+      "version": 1,
+      "name": "STEP 1 - Paste Groq API Key Here",
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "groq_api_key",
+            "value": "REPLACE_WITH_YOUR_GROQ_API_KEY"
+          },
+          {
+            "name": "groq_model",
+            "value": "openai/gpt-oss-20b"
+          },
+          {
+            "name": "run_timestamp",
+            "value": "{{now}}"
+          },
+          {
+            "name": "stocks_summary",
+            "value": "No stock updates collected."
+          },
+          {
+            "name": "mnc_summary",
+            "value": "No MNC updates collected."
+          },
+          {
+            "name": "metals_summary",
+            "value": "No metals updates collected."
+          },
+          {
+            "name": "geo_summary",
+            "value": "No geopolitical updates collected."
+          }
+        ],
+        "scope": "execution"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        },
+        "restore": {
+          "expect": {
+            "variables": {
+              "items": [
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            },
+            "scope": {
+              "label": "One execution"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "name": "Orchestrate 4 Specialist Agents + Coordinator",
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 10,
+              "module": "rss:ActionReadArticles",
+              "version": 4,
+              "name": "Collect India Stock News (ET Markets)",
+              "parameters": {},
+              "mapper": {
+                "url": "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+                "gzip": true,
+                "maxResults": 6
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": -450
+                }
+              }
+            },
+            {
+              "id": 15,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "name": "Aggregate Stock Headlines (1 Bundle)",
+              "parameters": {
+                "rowDelimiter": " | ",
+                "feeder": 10
+              },
+              "mapper": {
+                "text": "{{replace(replace(10.title; \"\\\"\"; \"'\"); newline; \" \")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 850,
+                  "y": -450
+                }
+              }
+            },
+            {
+              "id": 11,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Fetch NIFTY 50 Live Quote",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1d&range=5d",
+                "serializeUrl": false,
+                "method": "get",
+                "headers": [
+                  {
+                    "name": "User-Agent",
+                    "value": "Mozilla/5.0 (compatible; MakeMarketAgent/1.0)"
+                  },
+                  {
+                    "name": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 15,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1100,
+                  "y": -450
+                }
+              }
+            },
+            {
+              "id": 12,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Fetch S&P 500 Live Quote",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=5d",
+                "serializeUrl": false,
+                "method": "get",
+                "headers": [
+                  {
+                    "name": "User-Agent",
+                    "value": "Mozilla/5.0 (compatible; MakeMarketAgent/1.0)"
+                  },
+                  {
+                    "name": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 15,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1350,
+                  "y": -450
+                }
+              }
+            },
+            {
+              "id": 13,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Groq Stocks Specialist Agent",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{1.groq_api_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 30,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"model\": \"openai/gpt-oss-20b\", \"temperature\": 0.2, \"max_completion_tokens\": 650, \"messages\": [{\"role\": \"system\", \"content\": \"You are a concise, factual equities intelligence agent. Analyze the provided NIFTY 50, S&P 500 quotes, and RSS market headlines. Output 3-4 crisp bullets under 120 words without inventing any numbers.\"}, {\"role\": \"user\", \"content\": \"Stock headlines: {{replace(replace(replace(15.text; \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}} | NIFTY price: {{11.data.chart.result[1].meta.regularMarketPrice}} | S&P 500 price: {{12.data.chart.result[1].meta.regularMarketPrice}}\"}], \"reasoning_effort\": \"low\"}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1600,
+                  "y": -450
+                }
+              }
+            },
+            {
+              "id": 14,
+              "module": "util:SetVariables",
+              "version": 1,
+              "name": "Save Stocks Agent Brief",
+              "parameters": {},
+              "mapper": {
+                "variables": [
+                  {
+                    "name": "stocks_summary",
+                    "value": "{{ifempty(13.data.choices[1].message.content; 15.text)}}"
+                  }
+                ],
+                "scope": "execution"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1850,
+                  "y": -450
+                },
+                "restore": {
+                  "expect": {
+                    "variables": {
+                      "items": [
+                        null
+                      ]
+                    },
+                    "scope": {
+                      "label": "One execution"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 20,
+              "module": "rss:ActionReadArticles",
+              "version": 4,
+              "name": "Collect India MNC News (LiveMint Companies)",
+              "parameters": {},
+              "mapper": {
+                "url": "https://www.livemint.com/rss/companies",
+                "gzip": true,
+                "maxResults": 6
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 24,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "name": "Aggregate India Corporate Headlines",
+              "parameters": {
+                "rowDelimiter": " | ",
+                "feeder": 20
+              },
+              "mapper": {
+                "text": "{{replace(replace(20.title; \"\\\"\"; \"'\"); newline; \" \")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 850,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 21,
+              "module": "rss:ActionReadArticles",
+              "version": 4,
+              "name": "Collect Global Tech & MNC News (CNBC Tech)",
+              "parameters": {},
+              "mapper": {
+                "url": "https://www.cnbc.com/id/19854910/device/rss/rss.html",
+                "gzip": true,
+                "maxResults": 6
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1100,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 25,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "name": "Aggregate Global/India MNC Headlines",
+              "parameters": {
+                "rowDelimiter": " | ",
+                "feeder": 21
+              },
+              "mapper": {
+                "text": "{{replace(replace(21.title; \"\\\"\"; \"'\"); newline; \" \")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1350,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 22,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Groq Big MNCs Specialist Agent",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{1.groq_api_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 30,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"model\": \"openai/gpt-oss-20b\", \"temperature\": 0.2, \"max_completion_tokens\": 650, \"messages\": [{\"role\": \"system\", \"content\": \"You are a corporate intelligence agent tracking big Indian MNCs (Reliance, TCS, Infosys, HDFC Bank, Tata Group) and Global MNCs (Apple, Microsoft, NVIDIA, Amazon, Alphabet). Output 3-4 crisp bullets under 120 words on earnings, deals, AI/capex, and regulation.\"}, {\"role\": \"user\", \"content\": \"India Corporate: {{replace(replace(replace(24.text; \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}} | Global/India MNCs: {{replace(replace(replace(25.text; \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}}\"}], \"reasoning_effort\": \"low\"}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1600,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 23,
+              "module": "util:SetVariables",
+              "version": 1,
+              "name": "Save MNC Agent Brief",
+              "parameters": {},
+              "mapper": {
+                "variables": [
+                  {
+                    "name": "mnc_summary",
+                    "value": "{{ifempty(22.data.choices[1].message.content; 24.text)}}"
+                  }
+                ],
+                "scope": "execution"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1850,
+                  "y": -150
+                },
+                "restore": {
+                  "expect": {
+                    "variables": {
+                      "items": [
+                        null
+                      ]
+                    },
+                    "scope": {
+                      "label": "One execution"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 30,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Fetch Gold COMEX Quote (GC=F)",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1d&range=5d",
+                "serializeUrl": false,
+                "method": "get",
+                "headers": [
+                  {
+                    "name": "User-Agent",
+                    "value": "Mozilla/5.0 (compatible; MakeMarketAgent/1.0)"
+                  },
+                  {
+                    "name": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 15,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": 150
+                }
+              }
+            },
+            {
+              "id": 31,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Fetch Silver COMEX Quote (SI=F)",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://query1.finance.yahoo.com/v8/finance/chart/SI=F?interval=1d&range=5d",
+                "serializeUrl": false,
+                "method": "get",
+                "headers": [
+                  {
+                    "name": "User-Agent",
+                    "value": "Mozilla/5.0 (compatible; MakeMarketAgent/1.0)"
+                  },
+                  {
+                    "name": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 15,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 850,
+                  "y": 150
+                }
+              }
+            },
+            {
+              "id": 32,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Fetch USD/INR FX Rate",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://query1.finance.yahoo.com/v8/finance/chart/USDINR=X?interval=1d&range=5d",
+                "serializeUrl": false,
+                "method": "get",
+                "headers": [
+                  {
+                    "name": "User-Agent",
+                    "value": "Mozilla/5.0 (compatible; MakeMarketAgent/1.0)"
+                  },
+                  {
+                    "name": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 15,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1100,
+                  "y": 150
+                }
+              }
+            },
+            {
+              "id": 33,
+              "module": "util:SetVariables",
+              "version": 1,
+              "name": "Compute Gold-Silver Spread & INR Parity",
+              "parameters": {},
+              "mapper": {
+                "variables": [
+                  {
+                    "name": "gold_usd",
+                    "value": "{{30.data.chart.result[1].meta.regularMarketPrice}}"
+                  },
+                  {
+                    "name": "silver_usd",
+                    "value": "{{31.data.chart.result[1].meta.regularMarketPrice}}"
+                  },
+                  {
+                    "name": "usdinr",
+                    "value": "{{32.data.chart.result[1].meta.regularMarketPrice}}"
+                  },
+                  {
+                    "name": "usd_oz_spread",
+                    "value": "{{round(30.data.chart.result[1].meta.regularMarketPrice - 31.data.chart.result[1].meta.regularMarketPrice; 2)}}"
+                  },
+                  {
+                    "name": "gold_silver_ratio",
+                    "value": "{{round(30.data.chart.result[1].meta.regularMarketPrice / 31.data.chart.result[1].meta.regularMarketPrice; 2)}}"
+                  },
+                  {
+                    "name": "gold_inr_10g_parity",
+                    "value": "{{round((30.data.chart.result[1].meta.regularMarketPrice / 31.1034768) * 10 * 32.data.chart.result[1].meta.regularMarketPrice; 2)}}"
+                  },
+                  {
+                    "name": "silver_inr_1kg_parity",
+                    "value": "{{round((31.data.chart.result[1].meta.regularMarketPrice / 31.1034768) * 1000 * 32.data.chart.result[1].meta.regularMarketPrice; 2)}}"
+                  }
+                ],
+                "scope": "execution"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1350,
+                  "y": 150
+                },
+                "restore": {
+                  "expect": {
+                    "variables": {
+                      "items": [
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null
+                      ]
+                    },
+                    "scope": {
+                      "label": "One execution"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 34,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Groq Gold & Silver Spread Agent",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{1.groq_api_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 30,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"model\": \"openai/gpt-oss-20b\", \"temperature\": 0.2, \"max_completion_tokens\": 650, \"messages\": [{\"role\": \"system\", \"content\": \"You are a precious metals spread analyst. Report Gold USD/oz, Silver USD/oz, Gold-Silver Ratio, USD/oz spread, and INR parity per 10g/1kg using the computed metrics in 3-4 concise bullets under 120 words.\"}, {\"role\": \"user\", \"content\": \"Gold USD/oz: {{33.gold_usd}}, Silver USD/oz: {{33.silver_usd}}, USD/oz Spread: {{33.usd_oz_spread}}, Gold-Silver Ratio: {{33.gold_silver_ratio}}, USD/INR: {{33.usdinr}}, Gold INR/10g parity: {{33.gold_inr_10g_parity}}, Silver INR/1kg parity: {{33.silver_inr_1kg_parity}}.\"}], \"reasoning_effort\": \"low\"}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1600,
+                  "y": 150
+                }
+              }
+            },
+            {
+              "id": 35,
+              "module": "util:SetVariables",
+              "version": 1,
+              "name": "Save Metals Agent Brief",
+              "parameters": {},
+              "mapper": {
+                "variables": [
+                  {
+                    "name": "metals_summary",
+                    "value": "{{ifempty(34.data.choices[1].message.content; 33.gold_silver_ratio)}}"
+                  }
+                ],
+                "scope": "execution"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1850,
+                  "y": 150
+                },
+                "restore": {
+                  "expect": {
+                    "variables": {
+                      "items": [
+                        null
+                      ]
+                    },
+                    "scope": {
+                      "label": "One execution"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 42,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Fetch Brent Crude Oil (BZ=F)",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://query1.finance.yahoo.com/v8/finance/chart/BZ=F?interval=1d&range=5d",
+                "serializeUrl": false,
+                "method": "get",
+                "headers": [
+                  {
+                    "name": "User-Agent",
+                    "value": "Mozilla/5.0 (compatible; MakeMarketAgent/1.0)"
+                  },
+                  {
+                    "name": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 15,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": 450
+                }
+              }
+            },
+            {
+              "id": 40,
+              "module": "rss:ActionReadArticles",
+              "version": 4,
+              "name": "Collect World & Conflict News (BBC World)",
+              "parameters": {},
+              "mapper": {
+                "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+                "gzip": true,
+                "maxResults": 4
+              },
+              "metadata": {
+                "designer": {
+                  "x": 850,
+                  "y": 450
+                }
+              }
+            },
+            {
+              "id": 45,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "name": "Aggregate BBC World Headlines",
+              "parameters": {
+                "rowDelimiter": " | ",
+                "feeder": 40
+              },
+              "mapper": {
+                "text": "{{replace(replace(40.title; \"\\\"\"; \"'\"); newline; \" \")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1100,
+                  "y": 450
+                }
+              }
+            },
+            {
+              "id": 41,
+              "module": "rss:ActionReadArticles",
+              "version": 4,
+              "name": "Collect Global Macro & Geopolitics News (CNBC World)",
+              "parameters": {},
+              "mapper": {
+                "url": "https://www.cnbc.com/id/100727362/device/rss/rss.html",
+                "gzip": true,
+                "maxResults": 4
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1350,
+                  "y": 450
+                }
+              }
+            },
+            {
+              "id": 46,
+              "module": "util:TextAggregator",
+              "version": 1,
+              "name": "Aggregate War & Market Headlines",
+              "parameters": {
+                "rowDelimiter": " | ",
+                "feeder": 41
+              },
+              "mapper": {
+                "text": "{{replace(replace(41.title; \"\\\"\"; \"'\"); newline; \" \")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1600,
+                  "y": 450
+                }
+              }
+            },
+            {
+              "id": 43,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Groq War & World Market Impact Agent",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{1.groq_api_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 30,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"model\": \"openai/gpt-oss-20b\", \"temperature\": 0.2, \"max_completion_tokens\": 650, \"messages\": [{\"role\": \"system\", \"content\": \"You are a geopolitical macro risk agent. Analyze war/conflict, sanctions, tariffs, shipping disruptions, and Brent Crude reaction in 3-4 crisp bullets under 120 words.\"}, {\"role\": \"user\", \"content\": \"Brent Crude USD/bbl: {{42.data.chart.result[1].meta.regularMarketPrice}} | BBC World: {{replace(replace(replace(45.text; \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}} | War/Market Wire: {{replace(replace(replace(46.text; \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}}\"}], \"reasoning_effort\": \"low\"}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1850,
+                  "y": 450
+                }
+              }
+            },
+            {
+              "id": 44,
+              "module": "util:SetVariables",
+              "version": 1,
+              "name": "Save Geopolitics Agent Brief",
+              "parameters": {},
+              "mapper": {
+                "variables": [
+                  {
+                    "name": "geo_summary",
+                    "value": "{{ifempty(43.data.choices[1].message.content; 45.text)}}"
+                  }
+                ],
+                "scope": "execution"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2100,
+                  "y": 450
+                },
+                "restore": {
+                  "expect": {
+                    "variables": {
+                      "items": [
+                        null
+                      ]
+                    },
+                    "scope": {
+                      "label": "One execution"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 50,
+              "module": "util:GetVariables",
+              "version": 1,
+              "name": "Gather All 4 Specialist Agent Briefs",
+              "parameters": {},
+              "mapper": {
+                "variables": [
+                  "stocks_summary",
+                  "mnc_summary",
+                  "metals_summary",
+                  "geo_summary"
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 600,
+                  "y": 750
+                },
+                "restore": {
+                  "expect": {
+                    "variables": {
+                      "mode": "chose",
+                      "label": "Variable names"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "id": 54,
+              "module": "util:FunctionSleep",
+              "version": 1,
+              "name": "Pause 5s Before Coordinator (Rate-Limit Buffer)",
+              "parameters": {},
+              "mapper": {
+                "duration": "5"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 800,
+                  "y": 750
+                }
+              }
+            },
+            {
+              "id": 51,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "name": "Groq Chief Coordinator Agent (Executive Summary)",
+              "parameters": {
+                "handleErrors": true,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "url": "https://api.groq.com/openai/v1/chat/completions",
+                "serializeUrl": false,
+                "method": "post",
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{1.groq_api_key}}"
+                  },
+                  {
+                    "name": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "qs": [],
+                "bodyType": "raw",
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": 30,
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "followAllRedirects": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "contentType": "application/json",
+                "data": "{\"model\": \"qwen/qwen3.8-27b\", \"temperature\": 0.2, \"max_completion_tokens\": 1100, \"messages\": [{\"role\": \"system\", \"content\": \"You are an autonomous non-interactive Market Intelligence Coordinator delivering directly to Telegram. Combine all 4 specialist sections (1. Stocks, 2. Big MNCs India & Global, 3. Gold & Silver Difference, 4. War & World Market News) into a clean, well-structured summary under 3,200 characters with a brief cross-market takeaway and watchlist. NEVER ask follow-up questions; summarize all provided data directly.\"}, {\"role\": \"user\", \"content\": \"Synthesize a complete detailed summary across: 1. Stocks: {{replace(replace(replace(substring(50.stocks_summary; 0; 900); \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}} | 2. Big MNCs (India & Global): {{replace(replace(replace(substring(50.mnc_summary; 0; 900); \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}} | 3. Gold & Silver Difference: {{replace(replace(replace(substring(50.metals_summary; 0; 900); \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}} | 4. War & World Market News: {{replace(replace(replace(substring(50.geo_summary; 0; 900); \"\\\\\"; \"\\\\\\\\\"); \"\\\"\"; \"\\\\\\\"\"); newline; \"\\\\n\")}}\"}]}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1050,
+                  "y": 750
+                }
+              }
+            },
+            {
+              "id": 52,
+              "module": "util:SetVariables",
+              "version": 1,
+              "name": "Final Executive Summary Output",
+              "parameters": {},
+              "mapper": {
+                "variables": [
+                  {
+                    "name": "generated_at",
+                    "value": "{{1.run_timestamp}}"
+                  },
+                  {
+                    "name": "final_executive_summary",
+                    "value": "{{ifempty(51.data.choices[1].message.content; 50.stocks_summary)}}"
+                  }
+                ],
+                "scope": "execution"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1300,
+                  "y": 750
+                },
+                "restore": {
+                  "expect": {
+                    "variables": {
+                      "items": [
+                        null,
+                        null
+                      ]
+                    },
+                    "scope": {
+                      "label": "One execution"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com"
+  }
+}

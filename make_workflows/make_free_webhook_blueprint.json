@@ -1,0 +1,114 @@
+{
+  "name": "Market Intel Agent Digest Receiver (Free Webhook)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "name": "Receive Digest from Local Groq Multi-Agent CLI",
+      "parameters": {},
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:SetVariables",
+      "version": 1,
+      "name": "Extract Executive Digest & Metals Spread Fields",
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "headline",
+            "value": "{{1.overall_headline}}"
+          },
+          {
+            "name": "generated_at",
+            "value": "{{1.generated_at}}"
+          },
+          {
+            "name": "executive_summary",
+            "value": "{{1.executive_summary}}"
+          },
+          {
+            "name": "gold_silver_ratio",
+            "value": "{{1.digest.metals.metrics.gold_silver_ratio}}"
+          },
+          {
+            "name": "markdown_report",
+            "value": "{{1.markdown_report}}"
+          }
+        ],
+        "scope": "execution"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        },
+        "restore": {
+          "expect": {
+            "variables": {
+              "items": [
+                null,
+                null,
+                null,
+                null,
+                null
+              ]
+            },
+            "scope": {
+              "label": "One execution"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "gateway:WebhookRespond",
+      "version": 1,
+      "name": "Acknowledge Agent Digest",
+      "parameters": {},
+      "mapper": {
+        "status": "200",
+        "body": "{\"status\":\"received\",\"headline\":\"{{2.headline}}\"}",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com"
+  }
+}
