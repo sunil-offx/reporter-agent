@@ -2,6 +2,27 @@
 
 # Reporter Agent
 
+<!-- codex-readme-refresh -->
+
+## Project overview
+
+Headless multi-agent market and geopolitical intelligence pipeline delivering reports through CLI, Make.com, and Telegram.
+
+This README is organized to make setup, usage, architecture, and project details easier to find. See the sections below for the implementation and documentation.
+
+## Contents
+
+- [Why Reporter Agent](#why-reporter-agent)
+- [Architecture](#architecture)
+- [Specialist Agent Matrix](#specialist-agent-matrix)
+- [Engineering Decisions & Production Hardening](#engineering-decisions-production-hardening)
+- [Live Output Snapshot](#live-output-snapshot)
+- [Gold & Silver Price Difference Matrix (Live Run Sample)](#gold-silver-price-difference-matrix-live-run-sample)
+- [Telegram Cloud Delivery Preview](#telegram-cloud-delivery-preview)
+- [Quickstart & Deployment Guides](#quickstart-deployment-guides)
+- [Verification & Project Structure](#verification-project-structure)
+
+
 **Autonomous Headless Multi-Agent Market, Bullion, MNC & Geopolitical Intelligence System**
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
